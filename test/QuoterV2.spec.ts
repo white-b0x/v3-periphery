@@ -21,7 +21,7 @@ describe('QuoterV2', function () {
     tokens: [TestERC20, TestERC20, TestERC20]
     quoter: QuoterV2
   }> = async (wallets, provider) => {
-    const { weth9, factory, router, tokens, nft } = await completeFixture(wallets, provider)
+    const { wetc, factory, router, tokens, nft } = await completeFixture(wallets, provider)
 
     // approve & fund wallets
     for (const token of tokens) {
@@ -32,7 +32,7 @@ describe('QuoterV2', function () {
     }
 
     const quoterFactory = await ethers.getContractFactory('QuoterV2')
-    quoter = (await quoterFactory.deploy(factory.address, weth9.address)) as QuoterV2
+    quoter = (await quoterFactory.deploy(factory.address, wetc.address)) as QuoterV2
 
     return {
       tokens,

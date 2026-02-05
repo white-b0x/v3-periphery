@@ -2,8 +2,8 @@
 pragma solidity =0.7.6;
 pragma abicoder v2;
 
-import '@uniswap/v3-core/contracts/libraries/LowGasSafeMath.sol';
-import '@uniswap/v2-core/contracts/interfaces/IUniswapV2Pair.sol';
+import '@etcswap/v3-core/contracts/libraries/LowGasSafeMath.sol';
+import '@etcswap/v2-core/contracts/interfaces/IETCswapV2Pair.sol';
 
 import './interfaces/INonfungiblePositionManager.sol';
 
@@ -13,10 +13,10 @@ import './interfaces/IV3Migrator.sol';
 import './base/PeripheryImmutableState.sol';
 import './base/Multicall.sol';
 import './base/SelfPermit.sol';
-import './interfaces/external/IWETH9.sol';
+import './interfaces/external/IWETC.sol';
 import './base/PoolInitializer.sol';
 
-/// @title Uniswap V3 Migrator
+/// @title ETCswap V3 Migrator
 contract V3Migrator is IV3Migrator, PeripheryImmutableState, PoolInitializer, Multicall, SelfPermit {
     using LowGasSafeMath for uint256;
 
@@ -24,14 +24,14 @@ contract V3Migrator is IV3Migrator, PeripheryImmutableState, PoolInitializer, Mu
 
     constructor(
         address _factory,
-        address _WETH9,
+        address _WETC,
         address _nonfungiblePositionManager
-    ) PeripheryImmutableState(_factory, _WETH9) {
+    ) PeripheryImmutableState(_factory, _WETC) {
         nonfungiblePositionManager = _nonfungiblePositionManager;
     }
 
     receive() external payable {
-        require(msg.sender == WETH9, 'Not WETH9');
+        require(msg.sender == WETC, 'Not WETC');
     }
 
     function migrate(MigrateParams calldata params) external override {
@@ -39,8 +39,8 @@ contract V3Migrator is IV3Migrator, PeripheryImmutableState, PoolInitializer, Mu
         require(params.percentageToMigrate <= 100, 'Percentage too large');
 
         // burn v2 liquidity to this address
-        IUniswapV2Pair(params.pair).transferFrom(msg.sender, params.pair, params.liquidityToMigrate);
-        (uint256 amount0V2, uint256 amount1V2) = IUniswapV2Pair(params.pair).burn(address(this));
+        IETCswapV2Pair(params.pair).transferFrom(msg.sender, params.pair, params.liquidityToMigrate);
+        (uint256 amount0V2, uint256 amount1V2) = IETCswapV2Pair(params.pair).burn(address(this));
 
         // calculate the amounts to migrate to v3
         uint256 amount0V2ToMigrate = amount0V2.mul(params.percentageToMigrate) / 100;
@@ -75,8 +75,8 @@ contract V3Migrator is IV3Migrator, PeripheryImmutableState, PoolInitializer, Mu
             }
 
             uint256 refund0 = amount0V2 - amount0V3;
-            if (params.refundAsETH && params.token0 == WETH9) {
-                IWETH9(WETH9).withdraw(refund0);
+            if (params.refundAsETH && params.token0 == WETC) {
+                IWETC(WETC).withdraw(refund0);
                 TransferHelper.safeTransferETH(msg.sender, refund0);
             } else {
                 TransferHelper.safeTransfer(params.token0, msg.sender, refund0);
@@ -88,8 +88,8 @@ contract V3Migrator is IV3Migrator, PeripheryImmutableState, PoolInitializer, Mu
             }
 
             uint256 refund1 = amount1V2 - amount1V3;
-            if (params.refundAsETH && params.token1 == WETH9) {
-                IWETH9(WETH9).withdraw(refund1);
+            if (params.refundAsETH && params.token1 == WETC) {
+                IWETC(WETC).withdraw(refund1);
                 TransferHelper.safeTransferETH(msg.sender, refund1);
             } else {
                 TransferHelper.safeTransfer(params.token1, msg.sender, refund1);

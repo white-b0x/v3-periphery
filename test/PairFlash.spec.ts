@@ -1,14 +1,14 @@
 import { ethers, waffle } from 'hardhat'
 import { BigNumber, constants, Contract, ContractTransaction } from 'ethers'
 import {
-  IWETH9,
+  IWETC,
   MockTimeNonfungiblePositionManager,
   MockTimeSwapRouter,
   PairFlash,
-  IUniswapV3Pool,
+  IETCswapV3Pool,
   TestERC20,
   TestERC20Metadata,
-  IUniswapV3Factory,
+  IETCswapV3Factory,
   NFTDescriptor,
   Quoter,
   SwapRouter,
@@ -31,7 +31,7 @@ describe('PairFlash test', () => {
   let nft: MockTimeNonfungiblePositionManager
   let token0: TestERC20
   let token1: TestERC20
-  let factory: IUniswapV3Factory
+  let factory: IETCswapV3Factory
   let quoter: Quoter
 
   async function createPool(tokenAddressA: string, tokenAddressB: string, fee: FeeAmount, price: BigNumber) {
@@ -58,22 +58,22 @@ describe('PairFlash test', () => {
   }
 
   const flashFixture = async () => {
-    const { router, tokens, factory, weth9, nft } = await completeFixture(wallets, provider)
+    const { router, tokens, factory, wetc, nft } = await completeFixture(wallets, provider)
     const token0 = tokens[0]
     const token1 = tokens[1]
 
     const flashContractFactory = await ethers.getContractFactory('PairFlash')
-    const flash = (await flashContractFactory.deploy(router.address, factory.address, weth9.address)) as PairFlash
+    const flash = (await flashContractFactory.deploy(router.address, factory.address, wetc.address)) as PairFlash
 
     const quoterFactory = await ethers.getContractFactory('Quoter')
-    const quoter = (await quoterFactory.deploy(factory.address, weth9.address)) as Quoter
+    const quoter = (await quoterFactory.deploy(factory.address, wetc.address)) as Quoter
 
     return {
       token0,
       token1,
       flash,
       factory,
-      weth9,
+      wetc,
       nft,
       quoter,
       router,

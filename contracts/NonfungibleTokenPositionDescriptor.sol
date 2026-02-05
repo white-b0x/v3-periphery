@@ -2,7 +2,7 @@
 pragma solidity =0.7.6;
 pragma abicoder v2;
 
-import '@uniswap/v3-core/contracts/interfaces/IUniswapV3Pool.sol';
+import '@etcswap/v3-core/contracts/interfaces/IETCswapV3Pool.sol';
 import '@uniswap/lib/contracts/libraries/SafeERC20Namer.sol';
 
 import './libraries/ChainId.sol';
@@ -22,12 +22,12 @@ contract NonfungibleTokenPositionDescriptor is INonfungibleTokenPositionDescript
     address private constant TBTC = 0x8dAEBADE922dF735c38C80C7eBD708Af50815fAa;
     address private constant WBTC = 0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599;
 
-    address public immutable WETH9;
+    address public immutable WETC;
     /// @dev A null-terminated string
     bytes32 public immutable nativeCurrencyLabelBytes;
 
-    constructor(address _WETH9, bytes32 _nativeCurrencyLabelBytes) {
-        WETH9 = _WETH9;
+    constructor(address _WETC, bytes32 _nativeCurrencyLabelBytes) {
+        WETC = _WETC;
         nativeCurrencyLabelBytes = _nativeCurrencyLabelBytes;
     }
 
@@ -54,8 +54,8 @@ contract NonfungibleTokenPositionDescriptor is INonfungibleTokenPositionDescript
         (, , address token0, address token1, uint24 fee, int24 tickLower, int24 tickUpper, , , , , ) =
             positionManager.positions(tokenId);
 
-        IUniswapV3Pool pool =
-            IUniswapV3Pool(
+        IETCswapV3Pool pool =
+            IETCswapV3Pool(
                 PoolAddress.computeAddress(
                     positionManager.factory(),
                     PoolAddress.PoolKey({token0: token0, token1: token1, fee: fee})
@@ -73,10 +73,10 @@ contract NonfungibleTokenPositionDescriptor is INonfungibleTokenPositionDescript
                     tokenId: tokenId,
                     quoteTokenAddress: quoteTokenAddress,
                     baseTokenAddress: baseTokenAddress,
-                    quoteTokenSymbol: quoteTokenAddress == WETH9
+                    quoteTokenSymbol: quoteTokenAddress == WETC
                         ? nativeCurrencyLabel()
                         : SafeERC20Namer.tokenSymbol(quoteTokenAddress),
-                    baseTokenSymbol: baseTokenAddress == WETH9
+                    baseTokenSymbol: baseTokenAddress == WETC
                         ? nativeCurrencyLabel()
                         : SafeERC20Namer.tokenSymbol(baseTokenAddress),
                     quoteTokenDecimals: IERC20Metadata(quoteTokenAddress).decimals(),
@@ -101,7 +101,7 @@ contract NonfungibleTokenPositionDescriptor is INonfungibleTokenPositionDescript
     }
 
     function tokenRatioPriority(address token, uint256 chainId) public view returns (int256) {
-        if (token == WETH9) {
+        if (token == WETC) {
             return TokenRatioSortOrder.DENOMINATOR;
         }
         if (chainId == 1) {

@@ -2,19 +2,19 @@
 pragma solidity >=0.7.5;
 
 import '@openzeppelin/contracts/token/ERC20/IERC20.sol';
-import '@uniswap/v3-core/contracts/libraries/LowGasSafeMath.sol';
+import '@etcswap/v3-core/contracts/libraries/LowGasSafeMath.sol';
 
 import './PeripheryPayments.sol';
 import '../interfaces/IPeripheryPaymentsWithFee.sol';
 
-import '../interfaces/external/IWETH9.sol';
+import '../interfaces/external/IWETC.sol';
 import '../libraries/TransferHelper.sol';
 
 abstract contract PeripheryPaymentsWithFee is PeripheryPayments, IPeripheryPaymentsWithFee {
     using LowGasSafeMath for uint256;
 
     /// @inheritdoc IPeripheryPaymentsWithFee
-    function unwrapWETH9WithFee(
+    function unwrapWETCWithFee(
         uint256 amountMinimum,
         address recipient,
         uint256 feeBips,
@@ -22,14 +22,14 @@ abstract contract PeripheryPaymentsWithFee is PeripheryPayments, IPeripheryPayme
     ) public payable override {
         require(feeBips > 0 && feeBips <= 100);
 
-        uint256 balanceWETH9 = IWETH9(WETH9).balanceOf(address(this));
-        require(balanceWETH9 >= amountMinimum, 'Insufficient WETH9');
+        uint256 balanceWETC = IWETC(WETC).balanceOf(address(this));
+        require(balanceWETC >= amountMinimum, 'Insufficient WETC');
 
-        if (balanceWETH9 > 0) {
-            IWETH9(WETH9).withdraw(balanceWETH9);
-            uint256 feeAmount = balanceWETH9.mul(feeBips) / 10_000;
+        if (balanceWETC > 0) {
+            IWETC(WETC).withdraw(balanceWETC);
+            uint256 feeAmount = balanceWETC.mul(feeBips) / 10_000;
             if (feeAmount > 0) TransferHelper.safeTransferETH(feeRecipient, feeAmount);
-            TransferHelper.safeTransferETH(recipient, balanceWETH9 - feeAmount);
+            TransferHelper.safeTransferETH(recipient, balanceWETC - feeAmount);
         }
     }
 

@@ -2,7 +2,7 @@
 pragma solidity >=0.5.0;
 pragma abicoder v2;
 
-import '@uniswap/v3-core/contracts/interfaces/IUniswapV3Pool.sol';
+import '@etcswap/v3-core/contracts/interfaces/IETCswapV3Pool.sol';
 import '../lens/TickLens.sol';
 
 /// @title Tick Lens contract

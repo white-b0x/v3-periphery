@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "ETCswap V3 Periphery"
+authors:
+  - name: "White B0x"
+    website: "https://etcswap.org"
+version: "1.4.4"
+date-released: "2026-02-04"
+url: "https://github.com/etcswap/v3-periphery"
+repository-code: "https://github.com/etcswap/v3-periphery"
+license: "GPL-2.0-or-later"
+keywords:
+  - ethereum-classic
+  - etc
+  - defi
+  - amm
+  - clmm
+  - nft
+  - position-manager
+abstract: >
+  ETCswap V3 Periphery - Router and Position Manager contracts for ETCswap V3.
+  A fork of Uniswap V3 Periphery rebranded for the ETC ecosystem.
+references:
+  - type: software
+    title: "Uniswap V3 Periphery"
+    authors:
+      - name: "Uniswap Labs"
+    url: "https://github.com/Uniswap/v3-periphery"
+    notes: "Original source code"

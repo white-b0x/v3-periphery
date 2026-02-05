@@ -1,10 +1,10 @@
-import { abi as IUniswapV3PoolABI } from '@uniswap/v3-core/artifacts/contracts/interfaces/IUniswapV3Pool.sol/IUniswapV3Pool.json'
+import { abi as IETCswapV3PoolABI } from '@etcswap/v3-core/artifacts/contracts/interfaces/IETCswapV3Pool.sol/IETCswapV3Pool.json'
 import { Fixture } from 'ethereum-waffle'
 import { BigNumberish, constants, Wallet } from 'ethers'
 import { ethers, waffle } from 'hardhat'
 import {
-  IUniswapV3Factory,
-  IWETH9,
+  IETCswapV3Factory,
+  IWETC,
   MockTimeNonfungiblePositionManager,
   NonfungiblePositionManagerPositionsGasTest,
   SwapRouter,
@@ -31,12 +31,12 @@ describe('NonfungiblePositionManager', () => {
 
   const nftFixture: Fixture<{
     nft: MockTimeNonfungiblePositionManager
-    factory: IUniswapV3Factory
+    factory: IETCswapV3Factory
     tokens: [TestERC20, TestERC20, TestERC20]
-    weth9: IWETH9
+    wetc: IWETC
     router: SwapRouter
   }> = async (wallets, provider) => {
-    const { weth9, factory, tokens, nft, router } = await completeFixture(wallets, provider)
+    const { wetc, factory, tokens, nft, router } = await completeFixture(wallets, provider)
 
     // approve & fund wallets
     for (const token of tokens) {
@@ -49,15 +49,15 @@ describe('NonfungiblePositionManager', () => {
       nft,
       factory,
       tokens,
-      weth9,
+      wetc,
       router,
     }
   }
 
-  let factory: IUniswapV3Factory
+  let factory: IETCswapV3Factory
   let nft: MockTimeNonfungiblePositionManager
   let tokens: [TestERC20, TestERC20, TestERC20]
-  let weth9: IWETH9
+  let wetc: IWETC
   let router: SwapRouter
 
   let loadFixture: ReturnType<typeof waffle.createFixtureLoader>
@@ -70,7 +70,7 @@ describe('NonfungiblePositionManager', () => {
   })
 
   beforeEach('load fixture', async () => {
-    ;({ nft, factory, tokens, weth9, router } = await loadFixture(nftFixture))
+    ;({ nft, factory, tokens, wetc, router } = await loadFixture(nftFixture))
   })
 
   it('bytecode size', async () => {
@@ -130,7 +130,7 @@ describe('NonfungiblePositionManager', () => {
         FeeAmount.MEDIUM
       )
       await factory.createPool(tokens[0].address, tokens[1].address, FeeAmount.MEDIUM)
-      const pool = new ethers.Contract(expectedAddress, IUniswapV3PoolABI, wallet)
+      const pool = new ethers.Contract(expectedAddress, IETCswapV3PoolABI, wallet)
 
       await pool.initialize(encodePriceSqrt(3, 1))
       const code = await wallet.provider.getCode(expectedAddress)
@@ -144,7 +144,7 @@ describe('NonfungiblePositionManager', () => {
     })
 
     it('could theoretically use eth via multicall', async () => {
-      const [token0, token1] = sortedTokens(weth9, tokens[0])
+      const [token0, token1] = sortedTokens(wetc, tokens[0])
 
       const createAndInitializePoolIfNecessaryData = nft.interface.encodeFunctionData(
         'createAndInitializePoolIfNecessary',
@@ -258,10 +258,10 @@ describe('NonfungiblePositionManager', () => {
     })
 
     it('can use eth via multicall', async () => {
-      const [token0, token1] = sortedTokens(weth9, tokens[0])
+      const [token0, token1] = sortedTokens(wetc, tokens[0])
 
       // remove any approval
-      await weth9.approve(nft.address, 0)
+      await wetc.approve(nft.address, 0)
 
       const createAndInitializeData = nft.interface.encodeFunctionData('createAndInitializePoolIfNecessary', [
         token0.address,
@@ -325,7 +325,7 @@ describe('NonfungiblePositionManager', () => {
     })
 
     it('gas first mint for pool using eth with zero refund', async () => {
-      const [token0, token1] = sortedTokens(weth9, tokens[0])
+      const [token0, token1] = sortedTokens(wetc, tokens[0])
       await nft.createAndInitializePoolIfNecessary(
         token0.address,
         token1.address,
@@ -359,7 +359,7 @@ describe('NonfungiblePositionManager', () => {
     })
 
     it('gas first mint for pool using eth with non-zero refund', async () => {
-      const [token0, token1] = sortedTokens(weth9, tokens[0])
+      const [token0, token1] = sortedTokens(wetc, tokens[0])
       await nft.createAndInitializePoolIfNecessary(
         token0.address,
         token1.address,
@@ -512,7 +512,7 @@ describe('NonfungiblePositionManager', () => {
     it('emits an event')
 
     it('can be paid with ETH', async () => {
-      const [token0, token1] = sortedTokens(tokens[0], weth9)
+      const [token0, token1] = sortedTokens(tokens[0], wetc)
 
       const tokenId = 1
 
@@ -538,7 +538,7 @@ describe('NonfungiblePositionManager', () => {
           deadline: 1,
         },
       ])
-      const refundETHData = nft.interface.encodeFunctionData('unwrapWETH9', [0, other.address])
+      const refundETHData = nft.interface.encodeFunctionData('unwrapWETC', [0, other.address])
       await nft.multicall([mintData, refundETHData], { value: expandTo18Decimals(1) })
 
       const increaseLiquidityData = nft.interface.encodeFunctionData('increaseLiquidity', [

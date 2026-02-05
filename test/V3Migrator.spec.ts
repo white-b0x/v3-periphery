@@ -2,9 +2,9 @@ import { Fixture } from 'ethereum-waffle'
 import { constants, Contract, Wallet } from 'ethers'
 import { ethers, waffle } from 'hardhat'
 import {
-  IUniswapV2Pair,
-  IUniswapV3Factory,
-  IWETH9,
+  IETCswapV2Pair,
+  IETCswapV3Factory,
+  IWETC,
   MockTimeNonfungiblePositionManager,
   TestERC20,
   V3Migrator,
@@ -12,7 +12,7 @@ import {
 import completeFixture from './shared/completeFixture'
 import { v2FactoryFixture } from './shared/externalFixtures'
 
-import { abi as PAIR_V2_ABI } from '@uniswap/v2-core/build/UniswapV2Pair.json'
+import { abi as PAIR_V2_ABI } from '@etcswap/v2-core/build/ETCswapV2Pair.json'
 import { expect } from 'chai'
 import { FeeAmount } from './shared/constants'
 import { encodePriceSqrt } from './shared/encodePriceSqrt'
@@ -25,25 +25,25 @@ describe('V3Migrator', () => {
 
   const migratorFixture: Fixture<{
     factoryV2: Contract
-    factoryV3: IUniswapV3Factory
+    factoryV3: IETCswapV3Factory
     token: TestERC20
-    weth9: IWETH9
+    wetc: IWETC
     nft: MockTimeNonfungiblePositionManager
     migrator: V3Migrator
   }> = async (wallets, provider) => {
-    const { factory, tokens, nft, weth9 } = await completeFixture(wallets, provider)
+    const { factory, tokens, nft, wetc } = await completeFixture(wallets, provider)
 
     const { factory: factoryV2 } = await v2FactoryFixture(wallets, provider)
 
     const token = tokens[0]
     await token.approve(factoryV2.address, constants.MaxUint256)
-    await weth9.deposit({ value: 10000 })
-    await weth9.approve(nft.address, constants.MaxUint256)
+    await wetc.deposit({ value: 10000 })
+    await wetc.approve(nft.address, constants.MaxUint256)
 
     // deploy the migrator
     const migrator = (await (await ethers.getContractFactory('V3Migrator')).deploy(
       factory.address,
-      weth9.address,
+      wetc.address,
       nft.address
     )) as V3Migrator
 
@@ -51,19 +51,19 @@ describe('V3Migrator', () => {
       factoryV2,
       factoryV3: factory,
       token,
-      weth9,
+      wetc,
       nft,
       migrator,
     }
   }
 
   let factoryV2: Contract
-  let factoryV3: IUniswapV3Factory
+  let factoryV3: IETCswapV3Factory
   let token: TestERC20
-  let weth9: IWETH9
+  let wetc: IWETC
   let nft: MockTimeNonfungiblePositionManager
   let migrator: V3Migrator
-  let pair: IUniswapV2Pair
+  let pair: IETCswapV2Pair
 
   let loadFixture: ReturnType<typeof waffle.createFixtureLoader>
 
@@ -77,18 +77,18 @@ describe('V3Migrator', () => {
   })
 
   beforeEach('load fixture', async () => {
-    ;({ factoryV2, factoryV3, token, weth9, nft, migrator } = await loadFixture(migratorFixture))
+    ;({ factoryV2, factoryV3, token, wetc, nft, migrator } = await loadFixture(migratorFixture))
   })
 
   beforeEach('add V2 liquidity', async () => {
-    await factoryV2.createPair(token.address, weth9.address)
+    await factoryV2.createPair(token.address, wetc.address)
 
-    const pairAddress = await factoryV2.getPair(token.address, weth9.address)
+    const pairAddress = await factoryV2.getPair(token.address, wetc.address)
 
-    pair = new ethers.Contract(pairAddress, PAIR_V2_ABI, wallet) as IUniswapV2Pair
+    pair = new ethers.Contract(pairAddress, PAIR_V2_ABI, wallet) as IETCswapV2Pair
 
     await token.transfer(pair.address, 10000)
-    await weth9.transfer(pair.address, 10000)
+    await wetc.transfer(pair.address, 10000)
 
     await pair.mint(wallet.address)
 
@@ -97,16 +97,16 @@ describe('V3Migrator', () => {
 
   afterEach('ensure allowances are cleared', async () => {
     const allowanceToken = await token.allowance(migrator.address, nft.address)
-    const allowanceWETH9 = await weth9.allowance(migrator.address, nft.address)
+    const allowanceWETC = await wetc.allowance(migrator.address, nft.address)
     expect(allowanceToken).to.be.eq(0)
-    expect(allowanceWETH9).to.be.eq(0)
+    expect(allowanceWETC).to.be.eq(0)
   })
 
   afterEach('ensure balances are cleared', async () => {
     const balanceToken = await token.balanceOf(migrator.address)
-    const balanceWETH9 = await weth9.balanceOf(migrator.address)
+    const balanceWETC = await wetc.balanceOf(migrator.address)
     expect(balanceToken).to.be.eq(0)
-    expect(balanceWETH9).to.be.eq(0)
+    expect(balanceWETC).to.be.eq(0)
   })
 
   afterEach('ensure eth balance is cleared', async () => {
@@ -117,7 +117,7 @@ describe('V3Migrator', () => {
   describe('#migrate', () => {
     let tokenLower: boolean
     beforeEach(() => {
-      tokenLower = token.address.toLowerCase() < weth9.address.toLowerCase()
+      tokenLower = token.address.toLowerCase() < wetc.address.toLowerCase()
     })
 
     it('fails if v3 pool is not initialized', async () => {
@@ -127,8 +127,8 @@ describe('V3Migrator', () => {
           pair: pair.address,
           liquidityToMigrate: expectedLiquidity,
           percentageToMigrate: 100,
-          token0: tokenLower ? token.address : weth9.address,
-          token1: tokenLower ? weth9.address : token.address,
+          token0: tokenLower ? token.address : wetc.address,
+          token1: tokenLower ? wetc.address : token.address,
           fee: FeeAmount.MEDIUM,
           tickLower: -1,
           tickUpper: 1,
@@ -142,7 +142,7 @@ describe('V3Migrator', () => {
     })
 
     it('works once v3 pool is initialized', async () => {
-      const [token0, token1] = sortedTokens(weth9, token)
+      const [token0, token1] = sortedTokens(wetc, token)
       await migrator.createAndInitializePoolIfNecessary(
         token0.address,
         token1.address,
@@ -155,8 +155,8 @@ describe('V3Migrator', () => {
         pair: pair.address,
         liquidityToMigrate: expectedLiquidity,
         percentageToMigrate: 100,
-        token0: tokenLower ? token.address : weth9.address,
-        token1: tokenLower ? weth9.address : token.address,
+        token0: tokenLower ? token.address : wetc.address,
+        token1: tokenLower ? wetc.address : token.address,
         fee: FeeAmount.MEDIUM,
         tickLower: getMinTick(FeeAmount.MEDIUM),
         tickUpper: getMaxTick(FeeAmount.MEDIUM),
@@ -170,13 +170,13 @@ describe('V3Migrator', () => {
       const position = await nft.positions(1)
       expect(position.liquidity).to.be.eq(9000)
 
-      const poolAddress = await factoryV3.getPool(token.address, weth9.address, FeeAmount.MEDIUM)
+      const poolAddress = await factoryV3.getPool(token.address, wetc.address, FeeAmount.MEDIUM)
       expect(await token.balanceOf(poolAddress)).to.be.eq(9000)
-      expect(await weth9.balanceOf(poolAddress)).to.be.eq(9000)
+      expect(await wetc.balanceOf(poolAddress)).to.be.eq(9000)
     })
 
     it('works for partial', async () => {
-      const [token0, token1] = sortedTokens(weth9, token)
+      const [token0, token1] = sortedTokens(wetc, token)
       await migrator.createAndInitializePoolIfNecessary(
         token0.address,
         token1.address,
@@ -185,15 +185,15 @@ describe('V3Migrator', () => {
       )
 
       const tokenBalanceBefore = await token.balanceOf(wallet.address)
-      const weth9BalanceBefore = await weth9.balanceOf(wallet.address)
+      const wetcBalanceBefore = await wetc.balanceOf(wallet.address)
 
       await pair.approve(migrator.address, expectedLiquidity)
       await migrator.migrate({
         pair: pair.address,
         liquidityToMigrate: expectedLiquidity,
         percentageToMigrate: 50,
-        token0: tokenLower ? token.address : weth9.address,
-        token1: tokenLower ? weth9.address : token.address,
+        token0: tokenLower ? token.address : wetc.address,
+        token1: tokenLower ? wetc.address : token.address,
         fee: FeeAmount.MEDIUM,
         tickLower: getMinTick(FeeAmount.MEDIUM),
         tickUpper: getMaxTick(FeeAmount.MEDIUM),
@@ -205,21 +205,21 @@ describe('V3Migrator', () => {
       })
 
       const tokenBalanceAfter = await token.balanceOf(wallet.address)
-      const weth9BalanceAfter = await weth9.balanceOf(wallet.address)
+      const wetcBalanceAfter = await wetc.balanceOf(wallet.address)
 
       expect(tokenBalanceAfter.sub(tokenBalanceBefore)).to.be.eq(4500)
-      expect(weth9BalanceAfter.sub(weth9BalanceBefore)).to.be.eq(4500)
+      expect(wetcBalanceAfter.sub(wetcBalanceBefore)).to.be.eq(4500)
 
       const position = await nft.positions(1)
       expect(position.liquidity).to.be.eq(4500)
 
-      const poolAddress = await factoryV3.getPool(token.address, weth9.address, FeeAmount.MEDIUM)
+      const poolAddress = await factoryV3.getPool(token.address, wetc.address, FeeAmount.MEDIUM)
       expect(await token.balanceOf(poolAddress)).to.be.eq(4500)
-      expect(await weth9.balanceOf(poolAddress)).to.be.eq(4500)
+      expect(await wetc.balanceOf(poolAddress)).to.be.eq(4500)
     })
 
     it('double the price', async () => {
-      const [token0, token1] = sortedTokens(weth9, token)
+      const [token0, token1] = sortedTokens(wetc, token)
       await migrator.createAndInitializePoolIfNecessary(
         token0.address,
         token1.address,
@@ -228,15 +228,15 @@ describe('V3Migrator', () => {
       )
 
       const tokenBalanceBefore = await token.balanceOf(wallet.address)
-      const weth9BalanceBefore = await weth9.balanceOf(wallet.address)
+      const wetcBalanceBefore = await wetc.balanceOf(wallet.address)
 
       await pair.approve(migrator.address, expectedLiquidity)
       await migrator.migrate({
         pair: pair.address,
         liquidityToMigrate: expectedLiquidity,
         percentageToMigrate: 100,
-        token0: tokenLower ? token.address : weth9.address,
-        token1: tokenLower ? weth9.address : token.address,
+        token0: tokenLower ? token.address : wetc.address,
+        token1: tokenLower ? wetc.address : token.address,
         fee: FeeAmount.MEDIUM,
         tickLower: getMinTick(FeeAmount.MEDIUM),
         tickUpper: getMaxTick(FeeAmount.MEDIUM),
@@ -248,27 +248,27 @@ describe('V3Migrator', () => {
       })
 
       const tokenBalanceAfter = await token.balanceOf(wallet.address)
-      const weth9BalanceAfter = await weth9.balanceOf(wallet.address)
+      const wetcBalanceAfter = await wetc.balanceOf(wallet.address)
 
       const position = await nft.positions(1)
       expect(position.liquidity).to.be.eq(6363)
 
-      const poolAddress = await factoryV3.getPool(token.address, weth9.address, FeeAmount.MEDIUM)
-      if (token.address.toLowerCase() < weth9.address.toLowerCase()) {
+      const poolAddress = await factoryV3.getPool(token.address, wetc.address, FeeAmount.MEDIUM)
+      if (token.address.toLowerCase() < wetc.address.toLowerCase()) {
         expect(await token.balanceOf(poolAddress)).to.be.eq(4500)
         expect(tokenBalanceAfter.sub(tokenBalanceBefore)).to.be.eq(4500)
-        expect(await weth9.balanceOf(poolAddress)).to.be.eq(8999)
-        expect(weth9BalanceAfter.sub(weth9BalanceBefore)).to.be.eq(1)
+        expect(await wetc.balanceOf(poolAddress)).to.be.eq(8999)
+        expect(wetcBalanceAfter.sub(wetcBalanceBefore)).to.be.eq(1)
       } else {
         expect(await token.balanceOf(poolAddress)).to.be.eq(8999)
         expect(tokenBalanceAfter.sub(tokenBalanceBefore)).to.be.eq(1)
-        expect(await weth9.balanceOf(poolAddress)).to.be.eq(4500)
-        expect(weth9BalanceAfter.sub(weth9BalanceBefore)).to.be.eq(4500)
+        expect(await wetc.balanceOf(poolAddress)).to.be.eq(4500)
+        expect(wetcBalanceAfter.sub(wetcBalanceBefore)).to.be.eq(4500)
       }
     })
 
     it('half the price', async () => {
-      const [token0, token1] = sortedTokens(weth9, token)
+      const [token0, token1] = sortedTokens(wetc, token)
       await migrator.createAndInitializePoolIfNecessary(
         token0.address,
         token1.address,
@@ -277,15 +277,15 @@ describe('V3Migrator', () => {
       )
 
       const tokenBalanceBefore = await token.balanceOf(wallet.address)
-      const weth9BalanceBefore = await weth9.balanceOf(wallet.address)
+      const wetcBalanceBefore = await wetc.balanceOf(wallet.address)
 
       await pair.approve(migrator.address, expectedLiquidity)
       await migrator.migrate({
         pair: pair.address,
         liquidityToMigrate: expectedLiquidity,
         percentageToMigrate: 100,
-        token0: tokenLower ? token.address : weth9.address,
-        token1: tokenLower ? weth9.address : token.address,
+        token0: tokenLower ? token.address : wetc.address,
+        token1: tokenLower ? wetc.address : token.address,
         fee: FeeAmount.MEDIUM,
         tickLower: getMinTick(FeeAmount.MEDIUM),
         tickUpper: getMaxTick(FeeAmount.MEDIUM),
@@ -297,27 +297,27 @@ describe('V3Migrator', () => {
       })
 
       const tokenBalanceAfter = await token.balanceOf(wallet.address)
-      const weth9BalanceAfter = await weth9.balanceOf(wallet.address)
+      const wetcBalanceAfter = await wetc.balanceOf(wallet.address)
 
       const position = await nft.positions(1)
       expect(position.liquidity).to.be.eq(6363)
 
-      const poolAddress = await factoryV3.getPool(token.address, weth9.address, FeeAmount.MEDIUM)
-      if (token.address.toLowerCase() < weth9.address.toLowerCase()) {
+      const poolAddress = await factoryV3.getPool(token.address, wetc.address, FeeAmount.MEDIUM)
+      if (token.address.toLowerCase() < wetc.address.toLowerCase()) {
         expect(await token.balanceOf(poolAddress)).to.be.eq(8999)
         expect(tokenBalanceAfter.sub(tokenBalanceBefore)).to.be.eq(1)
-        expect(await weth9.balanceOf(poolAddress)).to.be.eq(4500)
-        expect(weth9BalanceAfter.sub(weth9BalanceBefore)).to.be.eq(4500)
+        expect(await wetc.balanceOf(poolAddress)).to.be.eq(4500)
+        expect(wetcBalanceAfter.sub(wetcBalanceBefore)).to.be.eq(4500)
       } else {
         expect(await token.balanceOf(poolAddress)).to.be.eq(4500)
         expect(tokenBalanceAfter.sub(tokenBalanceBefore)).to.be.eq(4500)
-        expect(await weth9.balanceOf(poolAddress)).to.be.eq(8999)
-        expect(weth9BalanceAfter.sub(weth9BalanceBefore)).to.be.eq(1)
+        expect(await wetc.balanceOf(poolAddress)).to.be.eq(8999)
+        expect(wetcBalanceAfter.sub(wetcBalanceBefore)).to.be.eq(1)
       }
     })
 
     it('double the price - as ETH', async () => {
-      const [token0, token1] = sortedTokens(weth9, token)
+      const [token0, token1] = sortedTokens(wetc, token)
       await migrator.createAndInitializePoolIfNecessary(
         token0.address,
         token1.address,
@@ -333,8 +333,8 @@ describe('V3Migrator', () => {
           pair: pair.address,
           liquidityToMigrate: expectedLiquidity,
           percentageToMigrate: 100,
-          token0: tokenLower ? token.address : weth9.address,
-          token1: tokenLower ? weth9.address : token.address,
+          token0: tokenLower ? token.address : wetc.address,
+          token1: tokenLower ? wetc.address : token.address,
           fee: FeeAmount.MEDIUM,
           tickLower: getMinTick(FeeAmount.MEDIUM),
           tickUpper: getMaxTick(FeeAmount.MEDIUM),
@@ -345,7 +345,7 @@ describe('V3Migrator', () => {
           refundAsETH: true,
         })
       )
-        .to.emit(weth9, 'Withdrawal')
+        .to.emit(wetc, 'Withdrawal')
         .withArgs(migrator.address, tokenLower ? 1 : 4500)
 
       const tokenBalanceAfter = await token.balanceOf(wallet.address)
@@ -353,20 +353,20 @@ describe('V3Migrator', () => {
       const position = await nft.positions(1)
       expect(position.liquidity).to.be.eq(6363)
 
-      const poolAddress = await factoryV3.getPool(token.address, weth9.address, FeeAmount.MEDIUM)
+      const poolAddress = await factoryV3.getPool(token.address, wetc.address, FeeAmount.MEDIUM)
       if (tokenLower) {
         expect(await token.balanceOf(poolAddress)).to.be.eq(4500)
         expect(tokenBalanceAfter.sub(tokenBalanceBefore)).to.be.eq(4500)
-        expect(await weth9.balanceOf(poolAddress)).to.be.eq(8999)
+        expect(await wetc.balanceOf(poolAddress)).to.be.eq(8999)
       } else {
         expect(await token.balanceOf(poolAddress)).to.be.eq(8999)
         expect(tokenBalanceAfter.sub(tokenBalanceBefore)).to.be.eq(1)
-        expect(await weth9.balanceOf(poolAddress)).to.be.eq(4500)
+        expect(await wetc.balanceOf(poolAddress)).to.be.eq(4500)
       }
     })
 
     it('half the price - as ETH', async () => {
-      const [token0, token1] = sortedTokens(weth9, token)
+      const [token0, token1] = sortedTokens(wetc, token)
       await migrator.createAndInitializePoolIfNecessary(
         token0.address,
         token1.address,
@@ -382,8 +382,8 @@ describe('V3Migrator', () => {
           pair: pair.address,
           liquidityToMigrate: expectedLiquidity,
           percentageToMigrate: 100,
-          token0: tokenLower ? token.address : weth9.address,
-          token1: tokenLower ? weth9.address : token.address,
+          token0: tokenLower ? token.address : wetc.address,
+          token1: tokenLower ? wetc.address : token.address,
           fee: FeeAmount.MEDIUM,
           tickLower: getMinTick(FeeAmount.MEDIUM),
           tickUpper: getMaxTick(FeeAmount.MEDIUM),
@@ -394,7 +394,7 @@ describe('V3Migrator', () => {
           refundAsETH: true,
         })
       )
-        .to.emit(weth9, 'Withdrawal')
+        .to.emit(wetc, 'Withdrawal')
         .withArgs(migrator.address, tokenLower ? 4500 : 1)
 
       const tokenBalanceAfter = await token.balanceOf(wallet.address)
@@ -402,20 +402,20 @@ describe('V3Migrator', () => {
       const position = await nft.positions(1)
       expect(position.liquidity).to.be.eq(6363)
 
-      const poolAddress = await factoryV3.getPool(token.address, weth9.address, FeeAmount.MEDIUM)
+      const poolAddress = await factoryV3.getPool(token.address, wetc.address, FeeAmount.MEDIUM)
       if (tokenLower) {
         expect(await token.balanceOf(poolAddress)).to.be.eq(8999)
         expect(tokenBalanceAfter.sub(tokenBalanceBefore)).to.be.eq(1)
-        expect(await weth9.balanceOf(poolAddress)).to.be.eq(4500)
+        expect(await wetc.balanceOf(poolAddress)).to.be.eq(4500)
       } else {
         expect(await token.balanceOf(poolAddress)).to.be.eq(4500)
         expect(tokenBalanceAfter.sub(tokenBalanceBefore)).to.be.eq(4500)
-        expect(await weth9.balanceOf(poolAddress)).to.be.eq(8999)
+        expect(await wetc.balanceOf(poolAddress)).to.be.eq(8999)
       }
     })
 
     it('gas', async () => {
-      const [token0, token1] = sortedTokens(weth9, token)
+      const [token0, token1] = sortedTokens(wetc, token)
       await migrator.createAndInitializePoolIfNecessary(
         token0.address,
         token1.address,
@@ -429,8 +429,8 @@ describe('V3Migrator', () => {
           pair: pair.address,
           liquidityToMigrate: expectedLiquidity,
           percentageToMigrate: 100,
-          token0: tokenLower ? token.address : weth9.address,
-          token1: tokenLower ? weth9.address : token.address,
+          token0: tokenLower ? token.address : wetc.address,
+          token1: tokenLower ? wetc.address : token.address,
           fee: FeeAmount.MEDIUM,
           tickLower: getMinTick(FeeAmount.MEDIUM),
           tickUpper: getMaxTick(FeeAmount.MEDIUM),

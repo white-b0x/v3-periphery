@@ -1,20 +1,21 @@
 {
-  "name": "@uniswap/v3-periphery",
-  "description": "🎚 Peripheral smart contracts for interacting with Uniswap V3",
+  "name": "@etcswap/v3-periphery",
+  "description": "🎚 Peripheral smart contracts for interacting with ETCswap V3",
   "license": "GPL-2.0-or-later",
   "publishConfig": {
     "access": "public"
   },
   "version": "1.4.4",
-  "homepage": "https://uniswap.org",
+  "homepage": "https://etcswap.org",
   "keywords": [
-    "uniswap",
+    "etcswap",
+    "ethereum-classic",
     "periphery",
     "v3"
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/Uniswap/uniswap-v3-periphery"
+    "url": "https://github.com/etcswap/v3-periphery"
   },
   "files": [
     "contracts/base",
@@ -29,10 +30,10 @@
     "node": ">=10"
   },
   "dependencies": {
+    "@etcswap/v2-core": "file:../v2-core",
+    "@etcswap/v3-core": "file:../v3-core",
     "@openzeppelin/contracts": "3.4.2-solc-0.7",
     "@uniswap/lib": "^4.0.1-alpha",
-    "@uniswap/v2-core": "^1.0.1",
-    "@uniswap/v3-core": "^1.0.0",
     "base64-sol": "1.0.1"
   },
   "devDependencies": {
