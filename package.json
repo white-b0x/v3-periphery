@@ -30,8 +30,8 @@
     "node": ">=10"
   },
   "dependencies": {
-    "@etcswap/v2-core": "file:../v2-core",
-    "@etcswap/v3-core": "file:../v3-core",
+    "@etcswap/v2-core": "github:white-b0x/v2-core#etc",
+    "@etcswap/v3-core": "github:white-b0x/v3-core#etc",
     "@openzeppelin/contracts": "3.4.2-solc-0.7",
     "@uniswap/lib": "^4.0.1-alpha",
     "base64-sol": "1.0.1"
